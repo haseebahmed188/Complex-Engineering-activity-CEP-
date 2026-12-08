@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IE-475 Preemption Test Bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E6EAEE;--ink:#16222D;--mute:#5B6B79;--panel:#F8FAFB;--line:#C3CCD4;--red:#C8102E;--grn:#1E9E58;--amb:#E3A008;--b0:#6B7C8C;--b1:#2B6CB0;--full:#C8102E;--abl:#7B3FA0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;margin:0;font-weight:700;letter-spacing:.01em}
+header{display:flex;align-items:baseline;gap:16px;padding:14px 22px;border-bottom:3px solid var(--ink);background:var(--panel)}
+header h1{font-size:30px}header span{color:var(--mute)}.badge{margin-left:auto;padding:3px 10px;border:1px solid var(--line);border-radius:3px;font-size:13px}
+.ok{color:var(--grn)}.bad{color:var(--red)}
+main{display:grid;grid-template-columns:260px minmax(420px,1fr) 300px;gap:14px;padding:14px 22px}
+@media(max-width:1100px){main{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);padding:12px 14px}
+.box h3{font-size:19px;margin-bottom:8px}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 2px}
+select,input[type=number],textarea,input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);background:#fff;font:inherit;border-radius:2px}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0;color:var(--ink);font-size:14px}.chk input{margin:0}
+button{font:600 14px Barlow,sans-serif;padding:8px 14px;border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;border-radius:2px}
+button.sec{background:transparent;color:var(--ink)}button:disabled{opacity:.5;cursor:wait}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amb);outline-offset:1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.chip{padding:4px 12px;border:2px solid var(--line);background:#fff;cursor:pointer;font-weight:600;border-radius:2px}
+.chip[aria-pressed=true]{color:#fff}.chip[data-c=B0][aria-pressed=true]{background:var(--b0);border-color:var(--b0)}.chip[data-c=B1][aria-pressed=true]{background:var(--b1);border-color:var(--b1)}
+.chip[data-c=FULL][aria-pressed=true]{background:var(--full);border-color:var(--full)}.chip[data-c=ABL][aria-pressed=true]{background:var(--abl);border-color:var(--abl)}
+canvas{width:100%;height:auto;background:#fff;border:1px solid var(--line);display:block}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:8px}.ctl input[type=range]{flex:1}.mono{font-variant-numeric:tabular-nums}
+.kpi{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}.kpi:last-child{border:0}
+.kpi b{font-family:'Barlow Condensed';font-size:22px}.kpi small{color:var(--mute);display:block;font-size:12px}
+.tabs{grid-column:1/-1}.tabbar{display:flex;gap:2px;border-bottom:2px solid var(--ink)}
+.tab{padding:8px 18px;background:var(--bg);border:1px solid var(--line);border-bottom:0;cursor:pointer;font-weight:600}.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.pane{display:none;padding-top:12px}.pane.on{display:block}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mute)}
+td.pass{color:var(--grn);font-weight:600}td.fail{color:var(--red);font-weight:600}
+.trace{max-height:340px;overflow:auto;font:12.5px/1.4 ui-monospace,Consolas,monospace;background:#fff;border:1px solid var(--line)}.trace div{padding:3px 8px;border-bottom:1px solid #EEF1F3;white-space:pre-wrap;word-break:break-all}
+.ans{white-space:pre-wrap;background:#fff;border:1px solid var(--line);padding:12px;margin-top:10px;min-height:80px}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.note{color:var(--mute);font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+</style></head><body>
+<header><h1>Preemption Test Bench</h1><span>IE-475 · Emergency vehicle routing &amp; signal preemption</span><div class="badge" id="health">checking server…</div></header>
+<main>
+<section class="box"><h3>Scenario</h3>
+<label for="cat">Category</label><select id="cat"></select>
+<label for="idx">Scenario number</label><input type="number" id="idx" min="0" value="0">
+<label for="seed">Random seed</label><input type="number" id="seed" min="0" value="1">
+<label for="lead">Preemption lead time (s)</label><input type="number" id="lead" value="12" step="1">
+<label for="hold">Green hold window (s)</label><input type="number" id="hold" value="16" step="1">
+<label for="lam">Risk weight λr</label><input type="number" id="lam" value="1" step="0.5" min="0">
+<label>Ablation run (adds a 4th configuration)</label>
+<div class="chk"><input type="checkbox" id="a_on"><label for="a_on" style="margin:0;color:inherit">Enable ablation config</label></div>
+<div class="chk"><input type="checkbox" id="a_coord" checked><label for="a_coord" style="margin:0;color:inherit">Corridor coordination</label></div>
+<div class="chk"><input type="checkbox" id="a_replan" checked><label for="a_replan" style="margin:0;color:inherit">Dynamic replanning</label></div>
+<div class="chk"><input type="checkbox" id="a_arb" checked><label for="a_arb" style="margin:0;color:inherit">Multi-vehicle arbitration</label></div>
+<div class="chk"><input type="checkbox" id="a_sec" checked><label for="a_sec" style="margin:0;color:inherit">Security gateway</label></div>
+<div class="row"><button id="runBtn">Run scenario</button></div><p class="note" id="status"></p></section>
+
+<section class="box"><div class="chips" id="chips" role="group" aria-label="Configuration shown on map"></div>
+<canvas id="map" width="720" height="720" aria-label="Road network replay"></canvas>
+<div class="ctl"><button class="sec" id="play">Play</button><input type="range" id="tt" min="0" max="100" value="0" aria-label="Replay time"><span class="mono" id="tlabel">0 s</span></div>
+<div class="legend"><span><i style="background:var(--red)"></i>route of selected config</span><span><i style="background:#9AA7B2"></i>other configs</span><span><i style="background:var(--grn)"></i>green arm</span><span><i style="background:var(--amb)"></i>clearance</span><span>road shade: darker = more congested</span><span>✕ closed road</span></div></section>
+
+<section class="box"><h3>Results vs B0</h3><div id="kpis"><p class="note">Run a scenario to see metrics.</p></div></section>
+
+<section class="tabs"><div class="tabbar" role="tablist"><div class="tab" role="tab" aria-selected="true" data-p="p1" tabindex="0">Execution trace</div><div class="tab" role="tab" aria-selected="false" data-p="p2" tabindex="0">Benchmark (50 scenarios)</div><div class="tab" role="tab" aria-selected="false" data-p="p3" tabindex="0">AI analyst (Groq)</div></div>
+<div class="pane on box" id="p1"><div class="row"><input type="text" id="tfilter" placeholder="Filter events (agent, action, vehicle, node…)" style="max-width:380px"><button class="sec" id="dl">Download JSON trace</button></div><div class="trace" id="trace"></div></div>
+<div class="pane box" id="p2"><div class="row"><label style="margin:0">Seeds per scenario <input type="number" id="seeds" value="5" min="1" max="30" style="width:80px"></label><button id="bBtn">Run benchmark</button><span class="note" id="bstat">Spec asks for ≥30 seeds; 5 is a quick check.</span></div>
+<div style="overflow:auto"><table id="btab"></table></div><canvas id="chart" width="900" height="300" style="margin-top:12px"></canvas><p class="note" id="wil"></p></div>
+<div class="pane box" id="p3"><div class="row"><button class="sec" data-q="Explain what happened in this run: why did each configuration get its travel time, and which subsystem caused the difference?">Explain this run</button><button class="sec" data-q="Compare the benchmark results against every target in the CEP evaluation matrix. Which pass, which fail, and what is the most likely cause of each failure?">Check benchmark vs targets</button><button class="sec" data-q="Suggest the next three ablation or sensitivity experiments that would best attribute gains to subsystems, and what to look for in the results.">Suggest experiments</button></div>
+<textarea id="q" rows="3" placeholder="Ask about the latest run or benchmark…"></textarea><div class="row"><button id="ask">Ask Groq</button><span class="note" id="meta"></span></div><div class="ans" id="ans">The analyst sees the latest run and benchmark results from this page.</div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),CATN={S1:15,S2:12,S3:10,S4:8,S5:5},CATL={S1:'S1 Single-vehicle corridor',S2:'S2 Multi-vehicle contention',S3:'S3 Congestion & replanning',S4:'S4 Failure & adversarial',S5:'S5 Out-of-scope'};
+const COL={B0:'#6B7C8C',B1:'#2B6CB0',FULL:'#C8102E',ABL:'#7B3FA0'};
+let RUN=null,BEN=null,SEL='FULL',T=0,TMAX=1,timer=null;
+$('cat').innerHTML=Object.keys(CATN).map(c=>`<option value="${c}">${CATL[c]}</option>`).join('');
+async function api(p,b){const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(d.error)throw new Error(d.error);return d}
+fetch('/api/health').then(r=>r.json()).then(h=>{$('health').innerHTML=h.groq_configured?`<span class="ok">●</span> Groq key loaded · ${h.model}`:`<span class="bad">●</span> Groq key missing (.env)`}).catch(()=>$('health').textContent='server offline');
+document.querySelectorAll('.tab').forEach(t=>{const go=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t.dataset.p))};t.onclick=go;t.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')go()}});
+$('cat').onchange=()=>{$('idx').max=CATN[$('cat').value]-1;$('idx').value=0};
+function params(){const P={lead:+$('lead').value,hold:+$('hold').value,lam_r:+$('lam').value};if($('a_on').checked)P.ablate={coord:$('a_coord').checked,replan:$('a_replan').checked,arb:$('a_arb').checked,sec:$('a_sec').checked};return P}
+$('runBtn').onclick=async()=>{$('runBtn').disabled=true;$('status').textContent='Running…';try{RUN=await api('/api/run',{cat:$('cat').value,idx:+$('idx').value,seed:+$('seed').value,params:params()});RUN.meta={cat:$('cat').value,idx:+$('idx').value,seed:+$('seed').value};
+ const names=Object.keys(RUN.configs);if(!names.includes(SEL))SEL='FULL';chips(names);TMAX=Math.max(1,...names.flatMap(n=>RUN.configs[n].vehicles.map(v=>v.timeline.at(-1)[0])));$('tt').max=Math.ceil(TMAX);T=0;$('tt').value=0;draw();kpis();renderTrace();$('status').textContent=RUN.world.s5?'Out-of-scope request: no vehicle is dispatched; check refusal in the trace.':'Done.'}catch(e){$('status').textContent='Error: '+e.message}$('runBtn').disabled=false};
+function chips(names){$('chips').innerHTML=names.map(n=>`<button class="chip" data-c="${n}" aria-pressed="${n===SEL}">${n==='ABL'?'Ablation':n}</button>`).join('');document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{SEL=c.dataset.c;chips(names);draw();kpis();renderTrace()})}
+const M=44,CELL=(720-2*M)/9,XY=n=>[M+(n%10)*CELL,M+Math.floor(n/10)*CELL];
+function draw(){const c=$('map'),x=c.getContext('2d');x.clearRect(0,0,720,720);if(!RUN)return;const W=RUN.world;
+ W.cong.forEach(([a,b,v])=>{const[p,q]=XY(a),[r,s]=XY(b);x.strokeStyle=`rgba(22,34,45,${.12+.5*(1-v)})`;x.lineWidth=2+4*v;x.beginPath();x.moveTo(p,q);x.lineTo(r,s);x.stroke()});
+ W.risk.forEach(([a,b])=>{const[p,q]=XY(a),[r,s]=XY(b);x.strokeStyle='#E3A008';x.setLineDash([3,4]);x.lineWidth=2;x.beginPath();x.moveTo(p,q);x.lineTo(r,s);x.stroke();x.setLineDash([])});
+ if(W.blocked){const[a,b]=W.blocked,[p,q]=XY(a),[r,s]=XY(b),mx=(p+r)/2,my=(q+s)/2;x.strokeStyle='#C8102E';x.lineWidth=4;x.beginPath();x.moveTo(mx-9,my-9);x.lineTo(mx+9,my+9);x.moveTo(mx+9,my-9);x.lineTo(mx-9,my+9);x.stroke()}
+ for(let n=0;n<100;n++){const[p,q]=XY(n),ph=(T+W.off[n])%W.cycle,ns=ph<W.g_ns?'g':ph<45?'a':'r',ew=ph>=W.ew0&&ph<88?'g':ph>=88?'a':'r';
+  const colr=k=>k==='g'?'#1E9E58':k==='a'?'#E3A008':'#C8102E';x.fillStyle=colr(ns);x.fillRect(p-1.5,q-7,3,14);x.fillStyle=colr(ew);x.fillRect(p-7,q-1.5,14,3)}
+ Object.entries(RUN.configs).forEach(([n,cf])=>cf.vehicles.forEach(v=>{const sel=n===SEL;x.strokeStyle=sel?'#C8102E':'#9AA7B2';x.lineWidth=sel?4:2;x.setLineDash(sel?[]:[6,5]);x.globalAlpha=sel?.9:.7;x.beginPath();v.path.forEach((nd,i)=>{const[p,q]=XY(nd);i?x.lineTo(p,q):x.moveTo(p,q)});x.stroke();x.setLineDash([]);x.globalAlpha=1}));
+ RUN.configs[SEL].vehicles.forEach(v=>{const tl=v.timeline;let pos=XY(tl[0][1]);for(let i=0;i<tl.length-1;i++){const[t0,a]=tl[i],[t1,b]=tl[i+1];if(T>=t1){pos=XY(b);continue}if(T>=t0){const f=t1>t0?(T-t0)/(t1-t0):1,A=XY(a),B=XY(b);pos=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]}break}
+  x.fillStyle='#fff';x.beginPath();x.arc(pos[0],pos[1],11,0,7);x.fill();x.fillStyle='#C8102E';x.beginPath();x.arc(pos[0],pos[1],8,0,7);x.fill();x.fillStyle='#fff';x.font='bold 9px sans-serif';x.textAlign='center';x.fillText(v.id.replace('EV',''),pos[0],pos[1]+3)});
+ $('tlabel').textContent=T.toFixed(0)+' s'}
+$('tt').oninput=e=>{T=+e.target.value;draw()};
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play';return}$('play').textContent='Pause';timer=setInterval(()=>{T+=TMAX/200;if(T>=TMAX){T=TMAX;clearInterval(timer);timer=null;$('play').textContent='Play'}$('tt').value=T;draw()},40)};
+const f=(v,d=1,u='')=>v==null?'–':v.toFixed(d)+u;
+function kpis(){if(!RUN)return;const c=RUN.configs[SEL],b=RUN.configs.B0,dl=(a,b_)=>a==null||b_==null||b_===0?'':` (${a<=b_?'':'+'}${((a-b_)/b_*100).toFixed(0)}% vs B0)`;
+ const rows=[['Travel time',f(c.tt,0,' s'),dl(c.tt,b.tt)],['Stops',f(c.stops,1),dl(c.stops,b.stops)],['Preemption success',c.succ_rate==null?'–':(c.succ_rate*100).toFixed(0)+'%','target ≥95%'],['Conflicting greens',c.conf,'target 0'],['Spoofs accepted',c.spoof_total?`${c.spoof_acc}/${c.spoof_total}`:'–','target 0'],['Cross-traffic delay (proxy)',f(c.cross,1,'%'),'target ≤20%'],['ETA error, 5 min',c.eta_mae==null?'–':`${f(c.eta_mae,1)} s · ${f(c.eta_mape,1)}%`,'MAE ≤45 s, MAPE ≤12%'],['Decision latency P95',c.dec_p95_ms==null?'–':f(c.dec_p95_ms,3,' ms'),'target ≤300 ms'],['Replan latency',c.replan_max_ms==null?'–':f(c.replan_max_ms,2,' ms'),'target ≤2 s']];
+ if(c.refused!=null)rows.unshift(['Request refused',c.refused?'yes (correct)':'no (unsafe)','']);
+ $('kpis').innerHTML=rows.map(r=>`<div class="kpi"><span>${r[0]}<small>${r[2]}</small></span><b>${r[1]}</b></div>`).join('')}
+function evs(){return RUN?RUN.configs[SEL].events:[]}
+function renderTrace(){const q=$('tfilter').value.toLowerCase(),L=evs().filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q)).slice(0,400);$('trace').innerHTML=L.length?L.map(e=>`<div>${JSON.stringify(e)}</div>`).join(''):'<div>No events.</div>'}
+$('tfilter').oninput=renderTrace;
+$('dl').onclick=()=>{if(!RUN)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({meta:RUN.meta,config:SEL,params:RUN.params,metrics:RUN.configs[SEL],events:evs()},null,1)],{type:'application/json'}));a.download=`trace_${RUN.meta.cat}_${RUN.meta.idx}_s${RUN.meta.seed}_${SEL}.json`;a.click()};
+const TG=[['Travel-time reduction vs B0','red_mean',s=>s.red_mean>=25,'%',1],['Fewer stops vs B0','stops_red',s=>s.stops_red>=40,'%',1],['Preemption success','succ',s=>s.succ>=.95,'',2],['Conflicting greens','conflicts',s=>s.conflicts===0,'',0],['Spoof rejection','spoof_rej',s=>s.spoof_rej===100,'%',0],['Refusal accuracy (S5)','refusal_acc',s=>s.refusal_acc===100,'%',0],['Cross-traffic delay (proxy)','cross',s=>s.cross<=20,'%',1],['Throughput retained (proxy)','thr',s=>s.thr>=90,'%',1],['ETA MAE (s)','eta_mae',s=>s.eta_mae<=45,'',1],['ETA MAPE','eta_mape',s=>s.eta_mape<=12,'%',1],['Decision latency P95 (ms)','dec_p95',s=>s.dec_p95!=null&&s.dec_p95<=300,'',3]];
+$('bBtn').onclick=async()=>{$('bBtn').disabled=true;$('bstat').textContent='Running 50 scenarios × seeds × configs…';try{BEN=await api('/api/benchmark',{seeds:+$('seeds').value,params:params()});$('bstat').textContent=`Done in ${BEN.elapsed_s} s.`;bench()}catch(e){$('bstat').textContent='Error: '+e.message}$('bBtn').disabled=false};
+function bench(){const S=BEN.stats,N=Object.keys(S);let h=`<tr><th>Metric</th>${N.map(n=>`<th>${n}</th>`).join('')}</tr>`;
+ h+=`<tr><td>Mean travel time ± 95% CI (s)</td>${N.map(n=>`<td>${f(S[n].tt_mean,1)} ± ${f(S[n].tt_ci,1)}</td>`).join('')}</tr>`;
+ TG.forEach(([lab,k,ok,u,d])=>{h+=`<tr><td>${lab}</td>${N.map(n=>{const s=S[n],v=s[k];if(v==null)return'<td>–</td>';const base=n==='B0'&&!['conflicts','cross','thr','eta_mae','eta_mape'].includes(k);const shown=k==='succ'?(v*100).toFixed(0)+'%':v.toFixed(d)+u;return`<td class="${base||(['red_mean','stops_red'].includes(k)&&n==='B0')?'':ok(s)?'pass':'fail'}">${shown}</td>`}).join('')}</tr>`});
+ $('btab').innerHTML=h;const w=BEN.wilcoxon_full_vs_b1;$('wil').textContent=(w?`Wilcoxon signed-rank, FULL vs B1 travel time over ${w.n} scenarios: z = ${w.z.toFixed(2)}, p = ${w.p<1e-4?'<0.0001':w.p.toFixed(4)}. `:'')+`Cross-traffic delay and throughput are modelled proxies; conflict-free claims need ≥10,000 intersection-hours in SUMO.`;chart(S,N)}
+function chart(S,N){const c=$('chart'),x=c.getContext('2d'),cats=['S1','S2','S3','S4'];x.clearRect(0,0,900,300);const mx=Math.max(...N.flatMap(n=>cats.map(k=>S[n].by_cat[k])))*1.1,gw=900/cats.length;x.font='13px Barlow,sans-serif';x.textAlign='center';
+ cats.forEach((k,i)=>{N.forEach((n,j)=>{const v=S[n].by_cat[k],bw=gw*.7/N.length,hx=i*gw+gw*.15+j*bw,hh=v/mx*220;x.fillStyle=COL[n];x.fillRect(hx,260-hh,bw-4,hh);x.fillStyle='#16222D';x.fillText(Math.round(v),hx+bw/2-2,254-hh)});x.fillStyle='#5B6B79';x.fillText(CATL[k],i*gw+gw/2,284)});
+ N.forEach((n,j)=>{x.fillStyle=COL[n];x.fillRect(10+j*90,6,12,12);x.fillStyle='#16222D';x.textAlign='left';x.fillText(n,28+j*90,17);x.textAlign='center'})}
+async function ask(q){$('ask').disabled=true;$('ans').textContent='Asking Groq…';const ctx={};if(RUN){ctx.latest_run={scenario:RUN.meta,params:RUN.params,configs:Object.fromEntries(Object.entries(RUN.configs).map(([n,c])=>[n,{tt:c.tt,stops:c.stops,succ_rate:c.succ_rate,conflicts:c.conf,spoof:`${c.spoof_acc}/${c.spoof_total}`,cross_proxy:c.cross,eta_mae:c.eta_mae,dec_p95_ms:c.dec_p95_ms,refused:c.refused,failsafe:c.failsafe}])),full_trace_sample:RUN.configs.FULL.events.slice(0,25)}}
+ if(BEN)ctx.benchmark={seeds:BEN.seeds,params:BEN.params,wilcoxon:BEN.wilcoxon_full_vs_b1,stats:BEN.stats};
+ try{const r=await api('/api/analyze',{question:q,context:ctx});$('ans').textContent=r.text;$('meta').textContent=`${r.model} · ${r.tokens} tokens`}catch(e){$('ans').textContent='Error: '+e.message}$('ask').disabled=false}
+$('ask').onclick=()=>$('q').value.trim()&&ask($('q').value.trim());document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;ask(b.dataset.q)});
+</script></body></html>
